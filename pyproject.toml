@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "geomoni-studio"
+version = "1.0.0"
+description = "Benchline Monitor — Auscultación Geotécnica, Inclinómetros (IncliNalysis/ASTM D6230), Piezómetros VW, Asentamientos Asaoka y Umbrales TARP (KLION)."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "Benchline" }]
+dependencies = [
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+    "numpy>=1.26",
+    "scipy>=1.12",
+    "matplotlib>=3.8",
+    "fpdf2>=2.7.8",
+    "openpyxl>=3.1",
+    "python-multipart>=0.0.9",
+    "pywebview>=5.0",
+]
+
+[project.scripts]
+geomoni-studio = "geomoni.launcher:main"
+
+[tool.setuptools.packages.find]
+include = ["geomoni*"]
+
+[tool.setuptools.package-data]
+geomoni = ["static/*", "static/**/*"]

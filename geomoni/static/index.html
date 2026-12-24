@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Benchline Monitor v1.0.0 — Auscultación Geotécnica KLION / IncliNalysis</title>
+  <link rel="icon" type="image/svg+xml" href="/static/assets/monitor_mark.svg" />
+  <link rel="stylesheet" href="/static/vendor/leaflet.css" />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script src="/static/vendor/echarts.min.js"></script>
+  <script src="/static/vendor/leaflet.js"></script>
+</head>
+<body>
+  <header class="menubar">
+    <div class="brand">
+      <img src="/static/assets/monitor_mark.svg" alt="Monitor" class="brand-mark" />
+      <span class="brand-name">Monitor</span>
+      <span class="brand-ver">v1.0.0</span>
+    </div>
+
+    <nav class="menu-list" id="menuBar">
+      <div class="menu-item">
+        <button class="menu-btn" data-menu="m-file">Archivo</button>
+        <div class="menu-drop" id="m-file">
+          <button onclick="saveAndAnalyze()"><span>Guardar y procesar campañas</span><span class="m-kbd">Ctrl+S</span></button>
+          <div class="m-sep"></div>
+          <div class="m-label">Redes de Auscultación Preset</div>
+          <button onclick="loadPreset('talud_via_llano_auscultacion')"><span>Talud K58 Vía al Llano (KLION / IncliNalysis)</span></button>
+          <button onclick="loadPreset('terraplen_sabana_consolidacion')"><span>Terraplén Precarga Sabana (Asaoka 1978)</span></button>
+          <div class="m-sep"></div>
+          <button onclick="triggerCsvImport()"><span>Importar campaña inclinómetro (.csv)…</span></button>
+        </div>
+      </div>
+
+      <div class="menu-item">
+        <button class="menu-btn" data-menu="m-inc">Inclinómetros</button>
+        <div class="menu-drop" id="m-inc">
+          <button onclick="switchTab('inc')"><span>Panel 4 Gráficas IncliNalysis (ASTM D6230)</span><span class="m-kbd">Alt+2</span></button>
+          <button onclick="switchTab('fukuzono')"><span>Velocidad y Pronóstico Fukuzono (1/v)</span><span class="m-kbd">Alt+3</span></button>
+          <div class="m-sep"></div>
+          <button onclick="toggleAutoBias(true)"><span>Activar Auto-Corrección Bias-Shift (Mikkelsen)</span></button>
+          <button onclick="toggleAutoBias(false)"><span>Mostrar Lecturas Crudas (Sin Bias-Shift)</span></button>
+          <div class="m-sep"></div>
+          <button onclick="setFixity('bottom')"><span>Empotramiento Base Fija (Estándar)</span></button>
+          <button onclick="setFixity('top')"><span>Referencia Cabeza Fija</span></button>
+        </div>
+      </div>
+
+      <div class="menu-item">
+        <button class="menu-btn" data-menu="m-sens">Sensores</button>
+        <div class="menu-drop" id="m-sens">
+          <button onclick="switchTab('tarp')"><span>Tablero TARP y Mapa de Sitio (KLION)</span><span class="m-kbd">Alt+1</span></button>
+          <button onclick="switchTab('pz')"><span>Piezómetros Cuerda Vibrante y Lluvia</span><span class="m-kbd">Alt+4</span></button>
+          <button onclick="switchTab('settle')"><span>Celdas de Asentamiento y Asaoka</span><span class="m-kbd">Alt+5</span></button>
+          <div class="m-sep"></div>
+          <button onclick="saveAndAnalyze()"><span>Recalcular toda la red</span><span class="m-kbd">F5</span></button>
+        </div>
+      </div>
+
+      <div class="menu-item">
+        <button class="menu-btn" data-menu="m-view">Ver</button>
+        <div class="menu-drop" id="m-view">
+          <button onclick="toggleTheme()"><span>Alternar tema Claro / Oscuro</span><span class="m-kbd">Ctrl+D</span></button>
+          <button onclick="switchTab('report')"><span>Boletín PDF y Vista Previa</span><span class="m-kbd">Alt+6</span></button>
+          <button onclick="refreshPreview()"><span>Actualizar vista previa PDF</span><span class="m-kbd">Ctrl+P</span></button>
+        </div>
+      </div>
+
+      <div class="menu-item">
+        <button class="menu-btn" data-menu="m-export">Exportar</button>
+        <div class="menu-drop" id="m-export">
+          <button onclick="exportFile('pdf','boletin_auscultacion_klion')"><span>PDF · Boletín Integral KLION (2 págs)</span><span class="m-kbd">Ctrl+P</span></button>
+          <button onclick="exportFile('pdf','informe_inclinometro_astm')"><span>PDF · Informe Inclinómetro IncliNalysis</span></button>
+          <button onclick="exportFile('pdf','resumen_tarp')"><span>PDF · Resumen Ejecutivo TARP</span></button>
+          <div class="m-sep"></div>
+          <button onclick="exportFile('xlsx')"><span>Libro Excel Formulado 5 Hojas (.xlsx)</span></button>
+        </div>
+      </div>
+
+      <div class="menu-item">
+        <button class="menu-btn" data-menu="m-help">Ayuda</button>
+        <div class="menu-drop" id="m-help">
+          <button onclick="openHelp('guide')"><span>Guía KLION / IncliNalysis / ASTM D6230</span><span class="m-kbd">F1</span></button>
+          <button onclick="openHelp('qa')"><span>Verificación QA Normativa en vivo</span></button>
+          <button onclick="openHelp('shortcuts')"><span>Atajos de teclado</span></button>
+        </div>
+      </div>
+    </nav>
+
+    <div class="menu-right">
+      <select id="siteSelect" class="proj-select" onchange="selectSite(this.value)"></select>
+      <button class="btn-primary btn-sm" onclick="saveAndAnalyze()">Procesar</button>
+      <button class="btn-ghost btn-sm" onclick="exportFile('xlsx')">Excel .xlsx</button>
+      <button class="btn-ghost btn-sm" onclick="toggleTheme()" title="Alternar tema">◐</button>
+    </div>
+  </header>
+
+  <input type="file" id="csvInput" accept=".csv,.txt" style="display:none" onchange="handleCsvFile(this)" />
+
+  <div class="kpi-strip">
+    <div class="kpi-card" id="kpiTarpCard">
+      <div class="kpi-lbl">ESTADO TARP (KLION)</div>
+      <div class="kpi-val" id="kpiTarp">—</div>
+      <div class="kpi-sub" id="kpiTarpSub">Semáforo global de red</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-lbl">INCLINÓMETRO MÁX.</div>
+      <div class="kpi-val" id="kpiIncMax">—</div>
+      <div class="kpi-sub" id="kpiIncSub">Cizalla · Velocidad</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-lbl">QC CHECKSUM / BIAS</div>
+      <div class="kpi-val" id="kpiQc">—</div>
+      <div class="kpi-sub" id="kpiQcSub">ASTM D6230 ±50 u.</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-lbl">PIEZÓMETRO VW MÁX.</div>
+      <div class="kpi-val" id="kpiPzMax">—</div>
+      <div class="kpi-sub" id="kpiPzSub">ru · Nivel Freático</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-lbl">ASENTAMIENTO / ASAOKA</div>
+      <div class="kpi-val" id="kpiSetMax">—</div>
+      <div class="kpi-sub" id="kpiSetSub">S_∞ · Distorsión β</div>
+    </div>
+  </div>
+
+  <div class="tabs-bar">
+    <button class="tab-btn active" data-tab="tarp" onclick="switchTab('tarp')">1. Tablero TARP &amp; Mapa (KLION)</button>
+    <button class="tab-btn" data-tab="inc" onclick="switchTab('inc')">2. Inclinómetros (IncliNalysis)</button>
+    <button class="tab-btn" data-tab="fukuzono" onclick="switchTab('fukuzono')">3. Velocidad &amp; Fukuzono (1/v)</button>
+    <button class="tab-btn" data-tab="pz" onclick="switchTab('pz')">4. Piezómetros VW &amp; Lluvia</button>
+    <button class="tab-btn" data-tab="settle" onclick="switchTab('settle')">5. Asentamientos &amp; Asaoka</button>
+    <button class="tab-btn" data-tab="report" onclick="switchTab('report')">6. Boletín KLION PDF &amp; Excel</button>
+  </div>
+
+  <main class="workspace">
+    <!-- TAB 1: TABLERO TARP & MAPA -->
+    <section class="tab-panel active" id="tab-tarp">
+      <div class="split-2">
+        <div class="card">
+          <h3>Matriz de Umbrales de Alerta TARP (KLION)</h3>
+          <div class="tarp-banner" id="tarpActionBanner">—</div>
+          <div class="table-wrap">
+            <table class="data-table compact" id="tarpTable">
+              <thead>
+                <tr><th>Sensor</th><th>Categoría</th><th>Métrica Actual</th><th>QC</th><th>Nivel TARP</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <h4 class="sub-h">Configuración de Umbrales TARP (Amarillo / Naranja / Rojo)</h4>
+          <div class="form-grid-4">
+            <label>Inc. Despl. Am. (mm)<input type="number" step="1" id="thIncY" /></label>
+            <label>Inc. Despl. Nar. (mm)<input type="number" step="1" id="thIncO" /></label>
+            <label>Inc. Despl. Rojo (mm)<input type="number" step="1" id="thIncR" /></label>
+            <label>Piezóm. ru Rojo<input type="number" step="0.02" id="thPzR" /></label>
+          </div>
+          <div class="btn-row">
+            <button class="btn-primary" onclick="saveAndAnalyze()">Aplicar Umbrales TARP</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Mapa de Instrumentación en Obra (Semáforo TARP)</h3>
+          <div id="siteMap" class="map-box"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: INCLINÓMETROS (INCLINALYSIS 4 PANELES) -->
+    <section class="tab-panel" id="tab-inc">
+      <div class="card toolbar-card">
+        <div class="form-grid-6">
+          <label>Inclinómetro activo<select id="incSelect" onchange="renderInclinometerTab()"></select></label>
+          <label>Azimut Eje A (°)<input type="number" step="5" id="incAz" /></label>
+          <label>Empotramiento
+            <select id="incFix">
+              <option value="bottom">Base fija (estándar)</option>
+              <option value="top">Cabeza fija</option>
+            </select>
+          </label>
+          <label>Límite Checksum (±u)<input type="number" step="5" id="incChkLim" /></label>
+          <label class="chk-lbl"><input type="checkbox" id="incAutoBias" /> Auto Bias-Shift (Mikkelsen)</label>
+          <div class="btn-col">
+            <button class="btn-primary btn-sm" onclick="saveAndAnalyze()">Aplicar</button>
+            <button class="btn-outline btn-sm" onclick="triggerCsvImport()">+ CSV Campaña</button>
+          </div>
+        </div>
+      </div>
+      <div class="grid-4-charts">
+        <div class="card"><h3>Acumulado Eje A (mm)</h3><div id="chIncCumA" class="chart-tall"></div></div>
+        <div class="card"><h3>Incremental Eje A (mm / 0.5m)</h3><div id="chIncIncA" class="chart-tall"></div></div>
+        <div class="card"><h3>Checksum QC (A0 + A180)</h3><div id="chIncChkA" class="chart-tall"></div></div>
+        <div class="card"><h3>Vector Polar A-B (Cabeza)</h3><div id="chIncPolar" class="chart-tall"></div></div>
+      </div>
+      <div class="card">
+        <h3>Control de Calidad por Campaña (ASTM D6230 Checksums &amp; Bias-Shift)</h3>
+        <div class="table-wrap">
+          <table class="data-table compact" id="incEpochsTable">
+            <thead>
+              <tr>
+                <th>Fecha</th><th>Días</th><th>Acum. A (mm)</th><th>Acum. B (mm)</th><th>Resultante (mm)</th>
+                <th>Zona Cizalla (m)</th><th>Checksum A (media ± max)</th><th>Bias-Shift Aplicado</th><th>Estado QC</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: VELOCIDAD Y FUKUZONO 1/v -->
+    <section class="tab-panel" id="tab-fukuzono">
+      <div class="split-2">
+        <div class="card">
+          <h3>Evolución Temporal de Desplazamiento y Velocidad</h3>
+          <div id="chFukDisp" class="chart-box-lg"></div>
+        </div>
+        <div class="card">
+          <h3>Método de Velocidad Inversa de Fukuzono (1/v)</h3>
+          <div class="tarp-banner" id="fukStatusBox">—</div>
+          <div id="chFukInv" class="chart-box"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: PIEZÓMETROS VW & LLUVIA -->
+    <section class="tab-panel" id="tab-pz">
+      <div class="card">
+        <h3>Hidrograma de Presión de Poros u(t) vs. Precipitación Diaria</h3>
+        <div id="chPzRain" class="chart-box-lg"></div>
+      </div>
+      <div class="card">
+        <h3>Resumen Piezométrico (Cuerda Vibrante / Casagrande)</h3>
+        <div class="table-wrap">
+          <table class="data-table compact" id="pzSummaryTable">
+            <thead>
+              <tr><th>ID</th><th>Nombre</th><th>Tipo</th><th>Prof. Punta (m)</th><th>u actual (kPa)</th><th>Δu (kPa)</th><th>Prof. NF (m)</th><th>ru actual</th><th>Correl. Lluvia 7d</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: ASENTAMIENTOS & ASAOKA -->
+    <section class="tab-panel" id="tab-settle">
+      <div class="split-2">
+        <div class="card">
+          <h3>Curvas de Asentamiento S(t)</h3>
+          <div id="chSetTime" class="chart-box-lg"></div>
+        </div>
+        <div class="card">
+          <h3>Construcción Gráfica de Asaoka (S_i vs S_{i-1})</h3>
+          <div id="asaokaSummary" class="summary-grid"></div>
+          <div id="chAsaoka" class="chart-box"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: BOLETÍN PDF & EXCEL -->
+    <section class="tab-panel" id="tab-report">
+      <div class="split-report">
+        <div class="card">
+          <h3>Configuración de Boletín Corporativo, Logos y Firmas</h3>
+          <div class="form-grid-2">
+            <label>Plantilla PDF
+              <select id="repTpl" onchange="refreshPreview()">
+                <option value="boletin_auscultacion_klion">Boletín Integral KLION (2 páginas)</option>
+                <option value="informe_inclinometro_astm">Informe Inclinométrico IncliNalysis (1 pág)</option>
+                <option value="resumen_tarp">Resumen Ejecutivo TARP (1 pág)</option>
+              </select>
+            </label>
+            <label>Empresa<input id="repCompany" /></label>
+            <label>Proyecto<input id="sName" /></label>
+            <label>Cliente<input id="sClient" /></label>
+            <label>Ubicación<input id="sLoc" /></label>
+            <label>Código<input id="repCode" /></label>
+            <label>Elaboró<input id="repEng" /></label>
+            <label>Revisó<input id="repRevBy" /></label>
+            <label>Aprobó<input id="repAppBy" /></label>
+          </div>
+          <label class="full-lbl">Notas del boletín<textarea id="repNotes" rows="3"></textarea></label>
+          <div class="upload-grid">
+            <label class="file-btn">Logo Empresa<input type="file" accept="image/*" onchange="loadB64(this,'logo_company_b64')" /></label>
+            <label class="file-btn">Logo Cliente<input type="file" accept="image/*" onchange="loadB64(this,'logo_client_b64')" /></label>
+            <label class="file-btn">Firma Elaboró<input type="file" accept="image/*" onchange="loadB64(this,'sig_operator_b64')" /></label>
+            <label class="file-btn">Firma Revisó<input type="file" accept="image/*" onchange="loadB64(this,'sig_reviewer_b64')" /></label>
+          </div>
+          <div class="btn-row">
+            <button class="btn-primary" onclick="saveAndPreview()">Guardar y Actualizar Vista Previa</button>
+            <button class="btn-outline" onclick="exportFile('pdf')">Descargar PDF</button>
+            <button class="btn-outline" onclick="exportFile('xlsx')">Excel Formulado (.xlsx)</button>
+          </div>
+        </div>
+        <div class="card preview-card">
+          <div class="preview-head">
+            <h3>Vista Previa en Vivo (Boletín PDF)</h3>
+            <button class="btn-ghost btn-sm" onclick="refreshPreview()">↻ Refrescar</button>
+          </div>
+          <iframe id="pdfFrame" title="Vista previa PDF Monitor"></iframe>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="statusbar">
+    <span id="statusMsg">Listo · Red de Auscultación KLION / IncliNalysis activa</span>
+    <span>100 % Local Offline · SQLite · Benchline Monitor v1.0.0</span>
+  </footer>
+
+  <div class="modal-backdrop" id="helpModal" onclick="if(event.target===this)closeHelp()">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Guía Técnica — Benchline Monitor (KLION / IncliNalysis)</h3>
+        <button class="btn-ghost btn-sm" onclick="closeHelp()">✕</button>
+      </div>
+      <div class="modal-tabs">
+        <button class="m-tab active" onclick="showHelpTab('guide')">Metodología ASTM D6230 / TARP</button>
+        <button class="m-tab" onclick="showHelpTab('qa')">Verificación QA en vivo</button>
+        <button class="m-tab" onclick="showHelpTab('shortcuts')">Atajos de teclado</button>
+      </div>
+      <div class="modal-body" id="helpBody"></div>
+    </div>
+  </div>
+
+  <script src="/static/help.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
